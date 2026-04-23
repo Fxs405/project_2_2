@@ -2,6 +2,8 @@ const App = {
     currentView: 'bookshelf',
     currentFolder: 'all',
     draggingBookId: null,
+    pendingBookId: null,
+    pendingReaderId: null,
     
     init() {
         Reader.init();
@@ -25,10 +27,6 @@ const App = {
         });
         
         document.getElementById('btn-upload').addEventListener('click', () => {
-            this.triggerUpload();
-        });
-        
-        document.getElementById('btn-upload-empty').addEventListener('click', () => {
             this.triggerUpload();
         });
         
@@ -63,58 +61,71 @@ const App = {
             }
         });
         
-        document.getElementById('btn-prev').addEventListener('click', () => {
-            Reader.prevPage();
-        });
-        
-        document.getElementById('btn-next').addEventListener('click', () => {
-            Reader.nextPage();
-        });
-        
-        document.getElementById('btn-play').addEventListener('click', () => {
-            Reader.toggleAutoPlay();
-        });
-        
-        document.getElementById('btn-chapters').addEventListener('click', () => {
-            this.showChapterList();
-        });
-        
-        document.getElementById('btn-reader-settings').addEventListener('click', () => {
-            this.showModal('settings-modal');
-        });
-        
-        document.getElementById('btn-back-1').addEventListener('click', () => {
-            this.goBack();
-        });
-        
-        document.getElementById('btn-back-2').addEventListener('click', () => {
-            this.goBack();
-        });
-        
-        document.getElementById('btn-back-library').addEventListener('click', () => {
-            this.goBack();
-        });
-        
-        document.getElementById('progress-slider').addEventListener('input', (e) => {
-            const progress = parseFloat(e.target.value);
-            Reader.goToProgress(progress);
-        });
-        
-        document.getElementById('btn-add-reader').addEventListener('click', () => {
-            this.addSecondReader();
-        });
-        
         document.querySelectorAll('.reader-tab').forEach(tab => {
-            tab.addEventListener('click', (e) => {
-                if (e.target.classList.contains('tab-close')) {
-                    const tabId = parseInt(tab.dataset.tab);
-                    if (tabId === 2) {
-                        ReaderManager.hideReader(2);
-                    }
-                    return;
-                }
+            tab.addEventListener('click', () => {
                 const tabId = parseInt(tab.dataset.tab);
-                ReaderManager.switchReader(tabId);
+                ReaderManager.setActiveReader(tabId);
+            });
+        });
+        
+        document.getElementById('dual-mode-toggle').addEventListener('change', (e) => {
+            ReaderManager.toggleDualMode(e.target.checked);
+        });
+        
+        document.querySelectorAll('.select-book-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const readerId = parseInt(btn.dataset.reader);
+                this.showBookSelectModal(readerId);
+            });
+        });
+        
+        document.querySelectorAll('.progress-slider').forEach(slider => {
+            slider.addEventListener('input', (e) => {
+                const readerId = parseInt(e.target.dataset.reader);
+                const progress = parseFloat(e.target.value);
+                ReaderManager.goToProgress(readerId, progress);
+            });
+        });
+        
+        document.querySelectorAll('.prev-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const readerId = parseInt(btn.dataset.reader);
+                ReaderManager.prevPage(readerId);
+            });
+        });
+        
+        document.querySelectorAll('.next-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const readerId = parseInt(btn.dataset.reader);
+                ReaderManager.nextPage(readerId);
+            });
+        });
+        
+        document.querySelectorAll('.play-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const readerId = parseInt(btn.dataset.reader);
+                ReaderManager.toggleAutoPlay(readerId);
+            });
+        });
+        
+        document.querySelectorAll('.chapters-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const readerId = parseInt(btn.dataset.reader);
+                ReaderManager.showChapterModal(readerId);
+            });
+        });
+        
+        document.querySelectorAll('.speed-decrease').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const readerId = parseInt(btn.dataset.reader);
+                ReaderManager.updateScrollSpeed(readerId, -5);
+            });
+        });
+        
+        document.querySelectorAll('.speed-increase').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const readerId = parseInt(btn.dataset.reader);
+                ReaderManager.updateScrollSpeed(readerId, 5);
             });
         });
         
@@ -156,18 +167,19 @@ const App = {
             });
         });
         
-        document.getElementById('auto-scroll-speed').addEventListener('input', (e) => {
-            const speed = parseInt(e.target.value);
-            const display = document.getElementById('scroll-speed-display');
-            display.textContent = `${speed} 像素/秒`;
-            Reader.updateSettings({ autoScrollSpeed: speed });
-        });
-        
         document.querySelectorAll('.theme-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const theme = btn.dataset.theme;
                 Reader.updateSettings({ theme: theme });
             });
+        });
+        
+        document.getElementById('btn-back-library').addEventListener('click', () => {
+            this.goBack();
+        });
+        
+        document.getElementById('btn-reader-settings').addEventListener('click', () => {
+            this.showModal('settings-modal');
         });
         
         document.addEventListener('keydown', (e) => {
@@ -198,33 +210,39 @@ const App = {
             const deltaY = touchStartY - touchEndY;
             
             if (Math.abs(deltaX) > 50 && Math.abs(deltaX) > Math.abs(deltaY)) {
-                if (deltaX > 0) {
-                    Reader.nextPage();
-                } else {
-                    Reader.prevPage();
+                const readerPanel = target.closest('.reader-panel');
+                if (readerPanel) {
+                    const readerId = parseInt(readerPanel.id.split('-')[1]);
+                    if (deltaX > 0) {
+                        ReaderManager.nextPage(readerId);
+                    } else {
+                        ReaderManager.prevPage(readerId);
+                    }
                 }
             }
         });
     },
     
     handleKeyboard(e) {
+        const activeReaderId = ReaderManager.activeReaderId;
+        
         switch(e.key) {
             case 'ArrowRight':
             case ' ':
                 e.preventDefault();
-                Reader.nextPage();
+                ReaderManager.nextPage(activeReaderId);
                 break;
             case 'ArrowLeft':
                 e.preventDefault();
-                Reader.prevPage();
+                ReaderManager.prevPage(activeReaderId);
                 break;
             case 'ArrowDown':
                 e.preventDefault();
-                Reader.nextChapter();
+                ReaderManager.nextChapter(activeReaderId);
                 break;
             case 'ArrowUp':
                 e.preventDefault();
-                Reader.prevChapter();
+                ReaderManager.prevChapter(activeReaderId);
                 break;
             case 'Escape':
                 this.switchView('bookshelf');
@@ -234,7 +252,9 @@ const App = {
     
     switchView(viewName) {
         if (this.currentView === 'reader' && viewName !== 'reader') {
-            Reader.closeBook();
+            Object.keys(ReaderManager.readers).forEach(id => {
+                ReaderManager.closeBook(parseInt(id));
+            });
         }
         
         this.currentView = viewName;
@@ -511,15 +531,57 @@ const App = {
     
     goBack() {
         this.switchView('bookshelf');
-        document.getElementById('header').style.display = '';
     },
     
-    addSecondReader() {
-        const tab2 = document.querySelector('.reader-tab[data-tab="2"]');
-        if (tab2 && tab2.style.display === 'none') {
-            ReaderManager.showReader(2);
-            ReaderManager.switchReader(2);
+    showBookSelectModal(readerId) {
+        const books = Storage.getBooks();
+        const container = document.getElementById('book-select-list');
+        
+        if (books.length === 0) {
+            container.innerHTML = '<div class="empty-state"><p>书库为空，请先上传书籍</p></div>';
+        } else {
+            let html = '';
+            books.forEach(book => {
+                const progress = book.progress || 0;
+                html += `
+                    <div class="book-select-item" onclick="App.selectBookForReader('${book.id}', ${readerId})">
+                        <span class="book-icon">📖</span>
+                        <div class="book-info">
+                            <div class="book-title">${this.escapeHtml(book.title)}</div>
+                            <div class="book-progress">${progress > 0 ? `进度: ${progress.toFixed(1)}%` : '未阅读'}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
         }
+        
+        this.showModal('select-book-modal');
+    },
+    
+    selectBookForReader(bookId, readerId) {
+        this.hideAllModals();
+        
+        const book = Storage.getBook(bookId);
+        if (!book) {
+            alert('书籍不存在');
+            return;
+        }
+        
+        this.openBookInReader(bookId, readerId);
+    },
+    
+    openBookInReader(bookId, readerId) {
+        const book = Storage.getBook(bookId);
+        if (!book) {
+            alert('书籍不存在');
+            return;
+        }
+        
+        this.switchView('reader');
+        
+        ReaderManager.setActiveReader(readerId);
+        ReaderManager.loadBook(readerId, book);
     },
     
     openBook(bookId) {
@@ -529,17 +591,32 @@ const App = {
             return;
         }
         
-        this.switchView('reader');
-        
-        const activeReaderId = ReaderManager.activeReaderId;
-        
-        ReaderManager.loadBook(activeReaderId, book).then(() => {
-            const reader = ReaderManager.readers[activeReaderId];
-            if (reader.currentBook && reader.currentBook.chapters && reader.currentBook.chapters[reader.currentChapterIndex]) {
-                document.getElementById(`reader-chapter-${activeReaderId}`).textContent = 
-                    reader.currentBook.chapters[reader.currentChapterIndex].title || '';
+        if (ReaderManager.isDualMode) {
+            const reader1 = ReaderManager.getReader(1);
+            const reader2 = ReaderManager.getReader(2);
+            
+            if (reader1.currentBook && reader2.currentBook) {
+                this.pendingBookId = bookId;
+                this.askWhichReader();
+                return;
+            } else if (!reader1.currentBook) {
+                this.openBookInReader(bookId, 1);
+            } else {
+                this.openBookInReader(bookId, 2);
             }
-        });
+        } else {
+            this.openBookInReader(bookId, 1);
+        }
+    },
+    
+    askWhichReader() {
+        const result = prompt('请选择要在哪个阅读器中打开：\n1. 阅读器 1\n2. 阅读器 2');
+        if (result === '1') {
+            this.openBookInReader(this.pendingBookId, 1);
+        } else if (result === '2') {
+            this.openBookInReader(this.pendingBookId, 2);
+        }
+        this.pendingBookId = null;
     },
     
     deleteBook(bookId) {
@@ -592,29 +669,14 @@ const App = {
     },
     
     showChapterList() {
-        const chapters = Reader.getChapterList();
-        const container = document.getElementById('chapter-list');
-        
-        if (chapters.length === 0) {
-            container.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-secondary);">暂无章节</div>';
-        } else {
-            let html = '';
-            chapters.forEach(chapter => {
-                const active = chapter.isCurrent ? 'active' : '';
-                html += `
-                    <div class="chapter-item ${active}" onclick="App.goToChapter(${chapter.index})">
-                        ${this.escapeHtml(chapter.title)}
-                    </div>
-                `;
-            });
-            container.innerHTML = html;
-        }
-        
-        this.showModal('chapter-modal');
+        Reader.showChapterModal();
     },
     
-    goToChapter(index) {
-        Reader.goToChapter(index);
+    goToChapterFromModal(chapterIndex) {
+        const readerId = ReaderManager.currentChapterModalReader;
+        if (readerId) {
+            ReaderManager.goToChapter(readerId, chapterIndex);
+        }
         this.hideAllModals();
     },
     

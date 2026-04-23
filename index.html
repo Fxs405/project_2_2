@@ -50,55 +50,88 @@
             <div id="reader-tabs" class="reader-tabs">
                 <div class="reader-tab active" data-tab="1">
                     <span class="tab-title">阅读器 1</span>
-                    <button class="tab-close" style="display: none;">&times;</button>
                 </div>
-                <div class="reader-tab" data-tab="2" style="display: none;">
+                <div class="reader-tab" data-tab="2">
                     <span class="tab-title">阅读器 2</span>
-                    <button class="tab-close">&times;</button>
                 </div>
-                <button id="btn-add-reader" class="btn-icon add-reader-btn">+</button>
+                <div class="reader-mode-toggle">
+                    <label class="mode-toggle-label">
+                        <input type="checkbox" id="dual-mode-toggle">
+                        <span class="mode-toggle-text">双栏阅读</span>
+                    </label>
+                </div>
             </div>
             
             <div id="reader-container" class="reader-container">
                 <div id="reader-1" class="reader-panel active">
                     <div class="reader-header">
-                        <button id="btn-back-1" class="btn-icon">← 返回</button>
+                        <button class="btn-icon select-book-btn" data-reader="1">📖 选择书籍</button>
                         <span id="reader-title-1" class="reader-title"></span>
                         <span id="reader-chapter-1" class="reader-chapter"></span>
                     </div>
                     <div class="reader-content-wrapper">
                         <div id="reader-content-1" class="reader-content"></div>
                     </div>
+                    <div class="reader-controls">
+                        <div class="progress-bar">
+                            <input type="range" class="progress-slider" data-reader="1" min="0" max="100" value="0">
+                            <span class="progress-text">0%</span>
+                        </div>
+                        <div class="control-buttons">
+                            <button class="btn-icon prev-btn" data-reader="1">◀</button>
+                            <button class="btn-icon play-btn" data-reader="1">▶️</button>
+                            <button class="btn-icon next-btn" data-reader="1">▶</button>
+                            <button class="btn-icon chapters-btn" data-reader="1">📑</button>
+                        </div>
+                        <div class="scroll-speed-control">
+                            <span class="speed-label">滚动速度:</span>
+                            <button class="btn-icon speed-decrease" data-reader="1">-</button>
+                            <span class="speed-value" data-reader="1">30</span>
+                            <button class="btn-icon speed-increase" data-reader="1">+</button>
+                            <span class="speed-unit">像素/秒</span>
+                        </div>
+                    </div>
                 </div>
                 
-                <div id="reader-2" class="reader-panel" style="display: none;">
+                <div id="reader-2" class="reader-panel">
                     <div class="reader-header">
-                        <button id="btn-back-2" class="btn-icon">← 返回</button>
+                        <button class="btn-icon select-book-btn" data-reader="2">📖 选择书籍</button>
                         <span id="reader-title-2" class="reader-title"></span>
                         <span id="reader-chapter-2" class="reader-chapter"></span>
                     </div>
                     <div class="reader-content-wrapper">
                         <div id="reader-content-2" class="reader-content"></div>
                     </div>
+                    <div class="reader-controls">
+                        <div class="progress-bar">
+                            <input type="range" class="progress-slider" data-reader="2" min="0" max="100" value="0">
+                            <span class="progress-text">0%</span>
+                        </div>
+                        <div class="control-buttons">
+                            <button class="btn-icon prev-btn" data-reader="2">◀</button>
+                            <button class="btn-icon play-btn" data-reader="2">▶️</button>
+                            <button class="btn-icon next-btn" data-reader="2">▶</button>
+                            <button class="btn-icon chapters-btn" data-reader="2">📑</button>
+                        </div>
+                        <div class="scroll-speed-control">
+                            <span class="speed-label">滚动速度:</span>
+                            <button class="btn-icon speed-decrease" data-reader="2">-</button>
+                            <span class="speed-value" data-reader="2">30</span>
+                            <button class="btn-icon speed-increase" data-reader="2">+</button>
+                            <span class="speed-unit">像素/秒</span>
+                        </div>
+                    </div>
                 </div>
             </div>
             
-            <div id="reading-controls">
+            <div id="global-reading-controls" class="global-reading-controls">
                 <div class="reading-time-info">
                     <span>📊 本次阅读: <span id="current-reading-time">00:00:00</span></span>
                     <span>📚 累计阅读: <span id="total-reading-time">00:00:00</span></span>
                 </div>
-                <div class="progress-bar">
-                    <input type="range" id="progress-slider" min="0" max="100" value="0">
-                    <span id="progress-text">0%</span>
-                </div>
-                <div class="control-buttons">
-                    <button id="btn-back-library" class="btn-icon">🏠</button>
-                    <button id="btn-prev" class="btn-icon">◀</button>
-                    <button id="btn-play" class="btn-icon play-btn">▶️</button>
-                    <button id="btn-next" class="btn-icon">▶</button>
-                    <button id="btn-chapters" class="btn-icon">📑</button>
-                    <button id="btn-reader-settings" class="btn-icon">Aa</button>
+                <div class="global-control-buttons">
+                    <button id="btn-back-library" class="btn-icon">🏠 返回书架</button>
+                    <button id="btn-reader-settings" class="btn-icon">Aa 设置</button>
                 </div>
             </div>
         </div>
@@ -156,13 +189,6 @@
                 </div>
             </div>
             <div class="settings-group">
-                <label>自动滚动速度</label>
-                <div class="speed-control">
-                    <input type="range" id="auto-scroll-speed" min="10" max="100" step="5" value="30">
-                    <span id="scroll-speed-display">30 像素/秒</span>
-                </div>
-            </div>
-            <div class="settings-group">
                 <label>阅读主题</label>
                 <div class="theme-options">
                     <button class="theme-btn" data-theme="light" style="background: #fff; color: #333;">白天</button>
@@ -187,6 +213,16 @@
                 <button id="btn-cancel-folder" class="btn-secondary">取消</button>
                 <button id="btn-confirm-folder" class="btn-primary">确定</button>
             </div>
+        </div>
+    </div>
+
+    <div id="select-book-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>选择书籍</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="book-select-list" id="book-select-list"></div>
         </div>
     </div>
 

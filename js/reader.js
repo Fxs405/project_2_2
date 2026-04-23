@@ -1,14 +1,15 @@
 const ReaderManager = {
     readers: {},
     activeReaderId: 1,
+    isDualMode: false,
     readingStartTime: null,
     currentReadingTime: 0,
     readingTimer: null,
+    currentChapterModalReader: null,
     
     init() {
         this.createReader(1);
         this.createReader(2);
-        this.hideReader(2);
     },
     
     createReader(readerId) {
@@ -41,8 +42,11 @@ const ReaderManager = {
         return this.readers[this.activeReaderId];
     },
     
-    switchReader(readerId) {
-        if (!this.readers[readerId]) return;
+    getReader(readerId) {
+        return this.readers[readerId];
+    },
+    
+    setActiveReader(readerId) {
         this.activeReaderId = readerId;
         
         document.querySelectorAll('.reader-tab').forEach(tab => {
@@ -51,72 +55,37 @@ const ReaderManager = {
         
         document.querySelectorAll('.reader-panel').forEach(panel => {
             panel.classList.toggle('active', parseInt(panel.id.split('-')[1]) === readerId);
-            panel.style.display = parseInt(panel.id.split('-')[1]) === readerId ? 'flex' : 'none';
         });
         
         this.updateSettingsUI();
     },
     
-    showReader(readerId) {
-        const reader = this.readers[readerId];
-        if (!reader) return;
-        
-        const readerPanel = document.getElementById(`reader-${readerId}`);
-        const readerTab = document.querySelector(`.reader-tab[data-tab="${readerId}"]`);
-        
-        if (readerPanel) {
-            readerPanel.style.display = 'flex';
-        }
-        if (readerTab) {
-            readerTab.style.display = 'flex';
-        }
-        
-        this.updateReaderLayout();
-    },
-    
-    hideReader(readerId) {
-        const reader = this.readers[readerId];
-        if (!reader) return;
-        
-        this.stopAutoPlay(readerId);
-        
-        const readerPanel = document.getElementById(`reader-${readerId}`);
-        const readerTab = document.querySelector(`.reader-tab[data-tab="${readerId}"]`);
-        
-        if (readerPanel) {
-            readerPanel.style.display = 'none';
-        }
-        if (readerTab) {
-            readerTab.style.display = 'none';
-        }
-        
-        if (this.activeReaderId === readerId) {
-            this.switchReader(readerId === 1 ? 2 : 1);
-        }
-        
-        this.updateReaderLayout();
-    },
-    
-    updateReaderLayout() {
+    toggleDualMode(enabled) {
+        this.isDualMode = enabled;
         const container = document.getElementById('reader-container');
-        const readers = Object.values(this.readers);
-        const visibleReaders = readers.filter(r => {
-            const panel = document.getElementById(`reader-${r.id}`);
-            return panel && panel.style.display !== 'none';
-        });
+        const reader2 = document.getElementById('reader-2');
         
-        if (visibleReaders.length === 2) {
+        if (enabled) {
             container.classList.add('dual-reader');
-            visibleReaders.forEach(r => {
-                const panel = document.getElementById(`reader-${r.id}`);
-                if (panel) panel.classList.add('dual-mode');
-            });
+            if (reader2) {
+                reader2.style.display = 'flex';
+                reader2.classList.add('dual-mode');
+            }
+            const reader1 = document.getElementById('reader-1');
+            if (reader1) {
+                reader1.classList.add('dual-mode');
+            }
         } else {
             container.classList.remove('dual-reader');
-            readers.forEach(r => {
-                const panel = document.getElementById(`reader-${r.id}`);
-                if (panel) panel.classList.remove('dual-mode');
-            });
+            if (reader2) {
+                reader2.style.display = 'none';
+                reader2.classList.remove('dual-mode');
+            }
+            const reader1 = document.getElementById('reader-1');
+            if (reader1) {
+                reader1.classList.remove('dual-mode');
+            }
+            this.setActiveReader(1);
         }
     },
     
@@ -132,10 +101,11 @@ const ReaderManager = {
             this.currentReadingTime += 1;
             this.updateReadingTimeDisplay();
             
-            const activeReader = this.getActiveReader();
-            if (activeReader && activeReader.currentBook) {
-                Storage.updateReadingTime(activeReader.currentBook.id, 1);
-            }
+            Object.values(this.readers).forEach(reader => {
+                if (reader.currentBook) {
+                    Storage.updateReadingTime(reader.currentBook.id, 1);
+                }
+            });
         }, 1000);
     },
     
@@ -155,10 +125,15 @@ const ReaderManager = {
             currentTimeEl.textContent = this.formatTime(this.currentReadingTime);
         }
         
-        const activeReader = this.getActiveReader();
-        if (activeReader && activeReader.currentBook && totalTimeEl) {
-            const totalTime = Storage.getReadingTime(activeReader.currentBook.id) + this.currentReadingTime;
-            totalTimeEl.textContent = this.formatTime(totalTime);
+        let totalTime = 0;
+        Object.values(this.readers).forEach(reader => {
+            if (reader.currentBook) {
+                totalTime += Storage.getReadingTime(reader.currentBook.id);
+            }
+        });
+        
+        if (totalTimeEl) {
+            totalTimeEl.textContent = this.formatTime(totalTime + this.currentReadingTime);
         }
     },
     
@@ -193,8 +168,12 @@ const ReaderManager = {
         
         Storage.addHistory(book);
         
-        this.startReadingTimer();
+        if (!this.readingTimer) {
+            this.startReadingTimer();
+        }
         this.updateReadingTimeDisplay();
+        
+        this.updateScrollSpeedDisplay(readerId);
         
         return true;
     },
@@ -289,7 +268,7 @@ const ReaderManager = {
         
         if (scrollHeight > 0) {
             const progress = (scrollTop / scrollHeight) * 100;
-            this.updateProgressUI(progress);
+            this.updateProgressUI(readerId, progress);
         }
     },
     
@@ -423,12 +402,15 @@ const ReaderManager = {
             }
         }
         
-        this.updateProgressUI(progress);
+        this.updateProgressUI(readerId, progress);
     },
     
-    updateProgressUI(progress) {
-        const slider = document.getElementById('progress-slider');
-        const text = document.getElementById('progress-text');
+    updateProgressUI(readerId, progress) {
+        const panel = document.getElementById(`reader-${readerId}`);
+        if (!panel) return;
+        
+        const slider = panel.querySelector('.progress-slider');
+        const text = panel.querySelector('.progress-text');
         
         if (slider) slider.value = progress.toFixed(2);
         if (text) text.textContent = `${progress.toFixed(1)}%`;
@@ -460,8 +442,12 @@ const ReaderManager = {
         if (!reader || reader.isPlaying) return;
         
         reader.isPlaying = true;
-        const btn = document.getElementById('btn-play');
-        if (btn) btn.textContent = '⏸️';
+        
+        const panel = document.getElementById(`reader-${readerId}`);
+        if (panel) {
+            const playBtn = panel.querySelector('.play-btn');
+            if (playBtn) playBtn.textContent = '⏸️';
+        }
         
         if (reader.settings.pageMode === 'page') {
             reader.playInterval = setInterval(() => {
@@ -482,6 +468,10 @@ const ReaderManager = {
         const content = document.getElementById(`reader-content-${readerId}`);
         if (!content) return;
         
+        if (reader.scrollInterval) {
+            clearInterval(reader.scrollInterval);
+        }
+        
         reader.scrollInterval = setInterval(() => {
             const maxScroll = content.scrollHeight - content.clientHeight;
             if (content.scrollTop >= maxScroll) {
@@ -501,8 +491,12 @@ const ReaderManager = {
         if (!reader || !reader.isPlaying) return;
         
         reader.isPlaying = false;
-        const btn = document.getElementById('btn-play');
-        if (btn) btn.textContent = '▶️';
+        
+        const panel = document.getElementById(`reader-${readerId}`);
+        if (panel) {
+            const playBtn = panel.querySelector('.play-btn');
+            if (playBtn) playBtn.textContent = '▶️';
+        }
         
         if (reader.playInterval) {
             clearInterval(reader.playInterval);
@@ -523,6 +517,30 @@ const ReaderManager = {
             this.stopAutoPlay(readerId);
         } else {
             this.startAutoPlay(readerId);
+        }
+    },
+    
+    updateScrollSpeed(readerId, delta) {
+        const reader = this.readers[readerId];
+        if (!reader) return;
+        
+        const newSpeed = Math.max(10, Math.min(100, reader.settings.autoScrollSpeed + delta));
+        reader.settings.autoScrollSpeed = newSpeed;
+        
+        this.updateScrollSpeedDisplay(readerId);
+        
+        if (reader.isPlaying && reader.settings.pageMode === 'scroll') {
+            this.startAutoScroll(readerId);
+        }
+    },
+    
+    updateScrollSpeedDisplay(readerId) {
+        const reader = this.readers[readerId];
+        if (!reader) return;
+        
+        const speedValue = document.querySelector(`.speed-value[data-reader="${readerId}"]`);
+        if (speedValue) {
+            speedValue.textContent = reader.settings.autoScrollSpeed;
         }
     },
     
@@ -563,16 +581,12 @@ const ReaderManager = {
         const fontSizeSlider = document.getElementById('font-size-slider');
         const fontSizeDisplay = document.getElementById('font-size-display');
         const lineHeightSlider = document.getElementById('line-height-slider');
-        const scrollSpeedSlider = document.getElementById('auto-scroll-speed');
-        const scrollSpeedDisplay = document.getElementById('scroll-speed-display');
         const themeBtns = document.querySelectorAll('.theme-btn');
         const pageModeRadios = document.querySelectorAll('input[name="page-mode"]');
         
         if (fontSizeSlider) fontSizeSlider.value = settings.fontSize;
         if (fontSizeDisplay) fontSizeDisplay.textContent = `${settings.fontSize}px`;
         if (lineHeightSlider) lineHeightSlider.value = settings.lineHeight;
-        if (scrollSpeedSlider) scrollSpeedSlider.value = settings.autoScrollSpeed;
-        if (scrollSpeedDisplay) scrollSpeedDisplay.textContent = `${settings.autoScrollSpeed} 像素/秒`;
         
         themeBtns.forEach(btn => {
             btn.classList.toggle('active', btn.dataset.theme === settings.theme);
@@ -596,13 +610,50 @@ const ReaderManager = {
         }));
     },
     
+    showChapterModal(readerId) {
+        this.currentChapterModalReader = readerId;
+        const chapters = this.getChapterList(readerId);
+        const container = document.getElementById('chapter-list');
+        
+        if (chapters.length === 0) {
+            container.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-secondary);">暂无章节</div>';
+        } else {
+            let html = '';
+            chapters.forEach(chapter => {
+                const active = chapter.isCurrent ? 'active' : '';
+                html += `
+                    <div class="chapter-item ${active}" onclick="App.goToChapterFromModal(${chapter.index})">
+                        ${this.escapeHtml(chapter.title)}
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+        
+        const modal = document.getElementById('chapter-modal');
+        if (modal) {
+            modal.classList.add('active');
+        }
+    },
+    
+    escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    },
+    
     closeBook(readerId) {
         const reader = this.readers[readerId];
         if (!reader) return;
         
         this.stopAutoPlay(readerId);
         this.saveProgress(readerId);
-        this.stopReadingTimer();
+        
+        const hasOpenBooks = Object.values(this.readers).some(r => r.id !== readerId && r.currentBook);
+        if (!hasOpenBooks) {
+            this.stopReadingTimer();
+        }
         
         reader.currentBook = null;
         reader.currentChapterIndex = 0;
@@ -612,6 +663,21 @@ const ReaderManager = {
         const tabTitle = document.querySelector(`.reader-tab[data-tab="${readerId}"] .tab-title`);
         if (tabTitle) {
             tabTitle.textContent = `阅读器 ${readerId}`;
+        }
+        
+        const titleEl = document.getElementById(`reader-title-${readerId}`);
+        if (titleEl) {
+            titleEl.textContent = '';
+        }
+        
+        const chapterEl = document.getElementById(`reader-chapter-${readerId}`);
+        if (chapterEl) {
+            chapterEl.textContent = '';
+        }
+        
+        const contentEl = document.getElementById(`reader-content-${readerId}`);
+        if (contentEl) {
+            contentEl.innerHTML = '<div class="empty-state"><p>请选择书籍开始阅读</p></div>';
         }
     }
 };
@@ -687,7 +753,7 @@ const Reader = {
     },
     
     updateProgressUI(progress) {
-        return ReaderManager.updateProgressUI(progress);
+        return ReaderManager.updateProgressUI(ReaderManager.activeReaderId, progress);
     },
     
     saveProgress() {
