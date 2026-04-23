@@ -143,6 +143,11 @@ body {
     color: var(--text-primary);
 }
 
+.bookshelf-actions {
+    display: flex;
+    gap: 12px;
+}
+
 .empty-state {
     text-align: center;
     padding: 60px 20px;
@@ -152,6 +157,107 @@ body {
 .empty-state p {
     margin-bottom: 20px;
     font-size: 16px;
+}
+
+.bookshelf-container {
+    display: flex;
+    gap: 24px;
+    min-height: 400px;
+}
+
+.folder-sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--border);
+    padding-right: 24px;
+}
+
+.folder-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.folder-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+}
+
+.folder-item:hover {
+    background: var(--bg-secondary);
+}
+
+.folder-item.active {
+    background: var(--accent);
+    color: white;
+}
+
+.folder-item.drag-over {
+    background: var(--accent);
+    color: white;
+    transform: scale(1.02);
+}
+
+.folder-icon {
+    font-size: 18px;
+}
+
+.folder-name {
+    flex: 1;
+    font-size: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.folder-count {
+    font-size: 12px;
+    color: var(--text-secondary);
+    opacity: 0.7;
+}
+
+.folder-item.active .folder-count {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.folder-delete {
+    display: none;
+    background: none;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.folder-item:hover .folder-delete {
+    display: block;
+}
+
+.folder-delete:hover {
+    background: rgba(255, 0, 0, 0.1);
+    color: #e74c3c;
+}
+
+.folder-item.active .folder-delete {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.folder-item.active .folder-delete:hover {
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+}
+
+.bookshelf-content {
+    flex: 1;
+    overflow: hidden;
 }
 
 .bookshelf {
@@ -165,13 +271,23 @@ body {
     border: 1px solid var(--border);
     border-radius: 12px;
     overflow: hidden;
-    cursor: pointer;
+    cursor: grab;
     transition: transform 0.2s, box-shadow 0.2s;
+    user-select: none;
 }
 
 .book-card:hover {
     transform: translateY(-4px);
     box-shadow: 0 8px 24px var(--shadow);
+}
+
+.book-card.dragging {
+    opacity: 0.5;
+    transform: scale(1.05);
+}
+
+.book-card.dragging * {
+    pointer-events: none;
 }
 
 .book-cover {
@@ -201,6 +317,7 @@ body {
 .book-progress {
     font-size: 12px;
     color: var(--text-secondary);
+    line-height: 1.5;
 }
 
 .book-card-actions {
@@ -213,6 +330,111 @@ body {
     flex: 1;
     padding: 6px 12px;
     font-size: 12px;
+}
+
+.reader-tabs {
+    display: flex;
+    align-items: center;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px 0;
+}
+
+.reader-tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    margin-right: 4px;
+    position: relative;
+    transition: all 0.2s;
+}
+
+.reader-tab:hover {
+    background: var(--bg-secondary);
+}
+
+.reader-tab.active {
+    background: var(--bg-primary);
+    border-bottom: 1px solid var(--bg-primary);
+    margin-bottom: -1px;
+}
+
+.tab-title {
+    font-size: 14px;
+    color: var(--text-primary);
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tab-close {
+    background: none;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    padding: 2px 6px;
+    border-radius: 4px;
+    line-height: 1;
+}
+
+.tab-close:hover {
+    background: rgba(255, 0, 0, 0.1);
+    color: #e74c3c;
+}
+
+.add-reader-btn {
+    padding: 8px 12px;
+    margin-left: 8px;
+    font-size: 16px;
+}
+
+#reader-view {
+    padding: 0;
+    height: 100vh;
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 200;
+    background: var(--bg-primary);
+}
+
+#reader-view.active {
+    display: flex;
+    flex-direction: column;
+}
+
+.reader-container {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+}
+
+.reader-container.dual-reader {
+    gap: 1px;
+    background: var(--border);
+}
+
+.reader-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-primary);
+}
+
+.reader-panel.dual-mode {
+    flex: 0.5;
 }
 
 .reader-header {
@@ -250,31 +472,13 @@ body {
     white-space: nowrap;
 }
 
-#reader-view {
-    padding: 0;
-    height: 100vh;
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 200;
-    background: var(--bg-primary);
-}
-
-#reader-view.active {
-    display: flex;
-    flex-direction: column;
-}
-
-#reader-container {
+.reader-content-wrapper {
     flex: 1;
     overflow: hidden;
     position: relative;
 }
 
-#reader-content {
+.reader-content {
     padding: 40px;
     font-size: 16px;
     line-height: 1.8;
@@ -283,14 +487,14 @@ body {
     overflow-y: auto;
 }
 
-#reader-content p {
+.reader-content p {
     margin-bottom: 16px;
     text-indent: 2em;
 }
 
-#reader-content h1,
-#reader-content h2,
-#reader-content h3 {
+.reader-content h1,
+.reader-content h2,
+.reader-content h3 {
     margin: 24px 0 16px;
     text-align: center;
     font-weight: 600;
@@ -299,14 +503,27 @@ body {
 #reading-controls {
     background: var(--bg-primary);
     border-top: 1px solid var(--border);
-    padding: 16px 24px;
+    padding: 12px 24px;
+}
+
+.reading-time-info {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.reading-time-info span {
+    display: inline-block;
 }
 
 .progress-bar {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
 }
 
 .progress-bar input[type="range"] {
@@ -397,6 +614,7 @@ body {
     color: var(--text-secondary);
     display: flex;
     gap: 16px;
+    flex-wrap: wrap;
 }
 
 .modal {
@@ -452,6 +670,14 @@ body {
 
 .modal-close:hover {
     color: var(--text-primary);
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
 }
 
 .chapter-list {
@@ -550,11 +776,35 @@ body {
     cursor: pointer;
 }
 
-#speed-display {
-    display: block;
+.speed-control {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#scroll-speed-display {
     text-align: center;
-    margin-top: 8px;
     font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.folder-input {
+    width: 100%;
+    padding: 12px 16px;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.folder-input:focus {
+    border-color: var(--accent);
+}
+
+.folder-input::placeholder {
     color: var(--text-secondary);
 }
 
@@ -593,6 +843,28 @@ body {
         justify-content: center;
     }
     
+    .bookshelf-container {
+        flex-direction: column;
+        gap: 16px;
+    }
+    
+    .folder-sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding-right: 0;
+        padding-bottom: 16px;
+    }
+    
+    .folder-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+    
+    .folder-item {
+        width: calc(50% - 4px);
+    }
+    
     .bookshelf {
         grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
         gap: 16px;
@@ -602,7 +874,7 @@ body {
         height: 200px;
     }
     
-    #reader-content {
+    .reader-content {
         padding: 20px;
     }
     
@@ -615,9 +887,28 @@ body {
         padding: 10px 16px;
         font-size: 14px;
     }
+    
+    .reading-time-info {
+        flex-direction: column;
+        gap: 8px;
+        align-items: center;
+    }
+    
+    .reader-container.dual-reader {
+        flex-direction: column;
+    }
+    
+    .reader-panel.dual-mode {
+        flex: 1;
+    }
+    
+    .history-item .book-meta {
+        flex-direction: column;
+        gap: 4px;
+    }
 }
 
-.page-mode-page #reader-content {
+.page-mode-page .reader-content {
     height: 100%;
     overflow: hidden;
     padding: 40px;
